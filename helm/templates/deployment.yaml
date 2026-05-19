@@ -24,6 +24,9 @@ spec:
         - name: runner
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
           env:
             - name: RUN_AS_ROOT
               value: "false"
