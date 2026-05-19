@@ -1,0 +1,3 @@
+.idea/
+# Secrets déchiffrés — ne jamais committer
+*.dec

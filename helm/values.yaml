@@ -1,0 +1,45 @@
+environment: scaleway
+phase: dev
+
+image:
+  repository: myoung34/github-runner
+  tag: latest
+  pullPolicy: Always
+
+# Un Deployment par repo
+repos:
+  - name: bibliotheque-numerique
+    repoUrl: "https://github.com/dnum-mi/bibliotheque_numerique"
+    replicaCount: 1
+    labels: "self-hosted,linux,x64"
+    runnerNamePrefix: "bibnum-runner"
+    ephemeral: true
+  - name: siaf-ref
+    repoUrl: "https://github.com/dnum-mi/siaf-ref"
+    replicaCount: 1
+    labels: "self-hosted,linux,x64"
+    runnerNamePrefix: "siaf-ref-runner"
+    ephemeral: true
+
+pat:
+  secretName: github-runner-pat
+  secretKey: token
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "512Mi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
+
+extraEnv: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}

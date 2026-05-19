@@ -1,0 +1,67 @@
+{{- range .Values.repos }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%s-%s" (include "github-runner.fullname" $) .name | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "github-runner.labels" $ | nindent 4 }}
+    github-runner/repo: {{ .name }}
+spec:
+  replicas: {{ .replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "github-runner.selectorLabels" $ | nindent 6 }}
+      github-runner/repo: {{ .name }}
+  template:
+    metadata:
+      labels:
+        {{- include "github-runner.labels" $ | nindent 8 }}
+        github-runner/repo: {{ .name }}
+    spec:
+      serviceAccountName: {{ include "github-runner.serviceAccountName" $ }}
+      containers:
+        - name: runner
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - name: RUN_AS_ROOT
+              value: "false"
+            - name: RUNNER_SCOPE
+              value: "repo"
+            - name: REPO_URL
+              value: {{ .repoUrl | quote }}
+            - name: LABELS
+              value: {{ .labels | quote }}
+            - name: RUNNER_NAME_PREFIX
+              value: {{ .runnerNamePrefix | quote }}
+            - name: EPHEMERAL
+              value: {{ .ephemeral | quote }}
+            - name: ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.pat.secretName }}
+                  key: {{ $.Values.pat.secretKey }}
+            {{- with $.Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml $.Values.resources | nindent 12 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+      terminationGracePeriodSeconds: 90
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
